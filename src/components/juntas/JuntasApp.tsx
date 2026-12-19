@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { ShieldCheck, Trash2 } from 'lucide-react';
 import {
   NOMBRE_BLOQUE, SEMANAS, clave, fechaLarga, mejoresMomentos,
   type ClaveMomento, type DatosJunta, type EstadoJuntas, type Momento, type Persona,
@@ -12,6 +12,7 @@ import Dialogo from './Dialogo';
 import FormularioJunta, { juntaNueva } from './FormularioJunta';
 import Identidad from './Identidad';
 import ListaJuntas from './ListaJuntas';
+import NombreQuitable from './NombreQuitable';
 import { estilos } from './estilos';
 import { adoptarTokenDelLink, guardarToken, idDeToken, useToken } from './sesion';
 import { useJuntas, type Guardado } from './useJuntas';
@@ -67,6 +68,9 @@ export default function JuntasApp({ inicial, admin }: { inicial: EstadoJuntas; a
     ejecutar(`/personas/${persona.id}`, 'DELETE').catch(() => {});
   };
 
+  const quitarBloque = (persona: Persona, momento: Momento) =>
+    ejecutar(`/personas/${persona.id}/disponibilidad`, 'PUT', { marcar: [], desmarcar: [momento] });
+
   const dibujarMomento = (momento: Momento) => {
     const pueden = personas.filter((p) => disponibilidad[p.id]?.includes(clave(momento)));
     return (
@@ -76,7 +80,17 @@ export default function JuntasApp({ inicial, admin }: { inicial: EstadoJuntas; a
         </p>
         <ul className="flex flex-wrap gap-2 mb-5">
           {pueden.map((p) => (
-            <li key={p.id} className="text-sm bg-emerald-500/10 text-emerald-300 rounded-lg px-2.5 py-1 break-words max-w-full">{p.nombre}</li>
+            <li key={p.id} className="max-w-full">
+              {admin ? (
+                <NombreQuitable
+                  nombre={p.nombre}
+                  etiqueta={`Quitar a ${p.nombre} de este bloque`}
+                  onQuitar={() => quitarBloque(p, momento)}
+                />
+              ) : (
+                <span className="block text-sm bg-emerald-500/10 text-emerald-300 rounded-lg px-2.5 py-1 break-words">{p.nombre}</span>
+              )}
+            </li>
           ))}
         </ul>
         {yo ? (
@@ -144,6 +158,7 @@ export default function JuntasApp({ inicial, admin }: { inicial: EstadoJuntas; a
           onEditar={({ id: juntaId, tipo, fecha, bloque, hora, lugar, nota }) =>
             setAbierto({ tipo: 'formulario', juntaId, datos: { tipo, fecha, bloque, hora, lugar, nota } })}
           onCancelar={(junta) => ejecutar(`/eventos/${junta.id}`, 'DELETE')}
+          onQuitarRespuesta={(junta, persona) => ejecutar(`/eventos/${junta.id}/asistencia/${persona.id}`, 'DELETE')}
         />
       </section>
 
@@ -204,19 +219,39 @@ export default function JuntasApp({ inicial, admin }: { inicial: EstadoJuntas; a
         )}
       </section>
 
-      {admin && personas.length > 0 && (
-        <section>
-          <h2 className={cn(estilos.titulo, 'mb-4')}>Administrar personas</h2>
-          <ul className="flex flex-wrap gap-2">
-            {personas.map((persona) => (
-              <li key={persona.id}>
-                <button type="button" onClick={() => borrarPersona(persona)} aria-label={`Borrar a ${persona.nombre}`} className={estilos.botonPeligro}>
-                  {persona.nombre}
-                  <Trash2 className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </li>
-            ))}
-          </ul>
+      {admin && (
+        <section className={cn(estilos.tarjeta, 'p-4')}>
+          <h2 className={cn(estilos.titulo, 'flex items-center gap-2')}>
+            <ShieldCheck className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+            Modo admin
+          </h2>
+          <p className="text-xs text-gray-500 mt-1 mb-4">
+            Solo tú ves esto. La ✕ junto a un nombre lo quita de ese bloque o de esa junta. Borrar a una persona
+            también borra sus días y respuestas; las juntas que propuso quedan.
+          </p>
+          {personas.length === 0 ? (
+            <p className="text-sm text-gray-500">Todavía no hay personas.</p>
+          ) : (
+            <ul className="divide-y divide-gray-800">
+              {personas.map((persona) => (
+                <li key={persona.id} className="flex items-center justify-between gap-3 py-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-gray-100 break-words">{persona.nombre}</p>
+                    <p className="text-xs text-gray-500">Bloques marcados: {disponibilidad[persona.id]?.length ?? 0}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => borrarPersona(persona)}
+                    aria-label={`Borrar a ${persona.nombre}`}
+                    className={cn(estilos.botonPeligro, 'shrink-0')}
+                  >
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                    Borrar
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
 
