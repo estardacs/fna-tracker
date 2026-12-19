@@ -142,7 +142,8 @@ export async function borrarPersona(personaId: string) {
   if (error) throw new Error(error.message);
 }
 
-export async function guardarDisponibilidad(personaId: string, cuerpo: unknown) {
+export async function guardarDisponibilidad(idRecibido: string, cuerpo: unknown) {
+  const personaId = id.parse(idRecibido);
   const { marcar, desmarcar } = esquemaDisponibilidad.parse(cuerpo);
 
   if (marcar.length > 0) {
@@ -196,6 +197,12 @@ export async function cancelarJunta(personaId: string, juntaId: string) {
     .eq('id', id.parse(juntaId)).eq('creada_por', personaId).select('id');
   if (error) throw new Error(error.message);
   if (data.length === 0) throw new ErrorJuntas(403, 'Solo quien creó la junta puede cancelarla');
+}
+
+export async function borrarRespuesta(juntaId: string, personaId: string) {
+  const { error } = await supabaseAdmin.from('juntas_asistencia').delete()
+    .eq('evento_id', id.parse(juntaId)).eq('persona_id', id.parse(personaId));
+  if (error) throw new Error(error.message);
 }
 
 export async function responderJunta(personaId: string, juntaId: string, cuerpo: unknown) {

@@ -846,6 +846,9 @@ Tablas `juntas_personas`, `juntas_disponibilidad`, `juntas_eventos`, `juntas_asi
 - **No uses `RealtimeRefresher` ni `@/lib/supabase` aca.** Meterian la anon key en el bundle de
   una pagina publica, y con `anon_all` esa llave lee `metrics` y `diet_*`. El refresco es un
   `GET /api/juntas` cada 30 segundos (`useJuntas.ts`).
+- **Modo admin:** con la cookie `admin_token` (entrar por `/login?next=/juntas`) la misma pagina deja
+  borrar personas y juntas, y quitar un bloque o una respuesta suelta. Cada ruta lo valida con
+  `exigirAdmin()` o `esAdmin()`, porque el middleware deja pasar todo `/api/juntas`.
 - El calendario (`RANGO`) y los helpers de fecha viven en `src/lib/juntas-types.ts`.
 - `npm run test-juntas` recorre la API contra `npm run dev` y borra lo que crea.
 

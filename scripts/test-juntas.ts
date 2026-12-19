@@ -116,6 +116,20 @@ async function probar() {
   const leida = (await leer()).juntas.find((j) => j.id === juntaId);
   revisar('la junta refleja la edición y la respuesta',
     ['juegos', '20:30', { [beto.id]: 'voy' }], [leida?.tipo, leida?.hora, leida?.respuestas]);
+  const quitarRespuesta = (opciones: Parameters<typeof api>[2]) =>
+    api('DELETE', `/eventos/${juntaId}/asistencia/${beto.id}`, opciones);
+  revisar('quitar una respuesta sin ser admin', 403, (await quitarRespuesta({ token: ana.token })).status);
+  revisar('quitar una respuesta como admin', 200, (await quitarRespuesta({ headers: ADMIN })).status);
+  revisar('la respuesta ya no está', {}, (await leer()).juntas.find((j) => j.id === juntaId)?.respuestas);
+
+  await cambiar([NOCHE, { ...NOCHE, bloque: 'tarde' }], [], beto.token);
+  const quitarBloque = (opciones: Parameters<typeof api>[2], persona = beto.id) =>
+    api('PUT', `/personas/${persona}/disponibilidad`, { cuerpo: { marcar: [], desmarcar: [{ ...NOCHE, personas: 3 }] }, ...opciones });
+  revisar('quitar un bloque ajeno sin ser admin', 403, (await quitarBloque({ token: ana.token })).status);
+  revisar('quitar un bloque con id inválido', 400, (await quitarBloque({ headers: ADMIN }, 'hola')).status);
+  revisar('quitar un bloque ajeno como admin', 200, (await quitarBloque({ headers: ADMIN })).status);
+  revisar('solo se quitó ese bloque', [`${DIA}|tarde`], (await leer()).disponibilidad[beto.id]);
+
   revisar('cancelar junta ajena', 403, (await api('DELETE', `/eventos/${juntaId}`, { token: beto.token })).status);
   revisar('cancelar junta propia', 200, (await api('DELETE', `/eventos/${juntaId}`, { token: ana.token })).status);
   revisar('la junta ya no aparece', false, (await leer()).juntas.some((j) => j.id === juntaId));
@@ -133,7 +147,7 @@ async function probar() {
   revisar('/juntas sin sesión', 200, pagina.status);
   revisar('/juntas lleva noindex', true, /<meta name="robots" content="noindex/.test(html));
   revisar('/juntas no enlaza rutas privadas', [], html.match(/href="\/(?:gastos|diet|history|admin|login)?"/g) ?? []);
-  revisar('/juntas no ofrece borrar personas', false, html.includes('Administrar personas'));
+  revisar('/juntas no muestra el modo admin', false, html.includes('Modo admin'));
   for (const ruta of ['/', '/gastos', '/diet', '/history', '/admin', '/juntas-otra']) {
     const res = await visitar(ruta);
     const destino = res.headers.get('location');

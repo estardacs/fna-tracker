@@ -8,6 +8,10 @@ export async function esAdmin(): Promise<boolean> {
   return !!secret && (await cookies()).get('admin_token')?.value === secret;
 }
 
+export async function exigirAdmin() {
+  if (!(await esAdmin())) throw new ErrorJuntas(403, 'No autorizado');
+}
+
 export const personaDe = (req: NextRequest) => autenticar(req.headers.get('x-juntas-token'));
 
 export const cuerpoDe = (req: NextRequest): Promise<unknown> => req.json().catch(() => null);

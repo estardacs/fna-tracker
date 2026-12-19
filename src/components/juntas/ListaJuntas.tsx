@@ -8,10 +8,14 @@ import {
 } from '@/lib/juntas-types';
 import { cn } from '@/lib/utils';
 import BotonCopiar from './BotonCopiar';
+import NombreQuitable from './NombreQuitable';
 import { estilos } from './estilos';
 
+const personasCon = (junta: Junta, personas: Persona[], respuesta: Respuesta) =>
+  personas.filter((p) => junta.respuestas[p.id] === respuesta);
+
 const nombresCon = (junta: Junta, personas: Persona[], respuesta: Respuesta) =>
-  personas.filter((p) => junta.respuestas[p.id] === respuesta).map((p) => p.nombre);
+  personasCon(junta, personas, respuesta).map((p) => p.nombre);
 
 function resumen(junta: Junta, personas: Persona[]) {
   const van = nombresCon(junta, personas, 'voy');
@@ -26,7 +30,7 @@ function resumen(junta: Junta, personas: Persona[]) {
   ].filter(Boolean).join('\n');
 }
 
-export default function ListaJuntas({ juntas, personas, yo, admin, onResponder, onEditar, onCancelar }: {
+export default function ListaJuntas({ juntas, personas, yo, admin, onResponder, onEditar, onCancelar, onQuitarRespuesta }: {
   juntas: Junta[];
   personas: Persona[];
   yo: Persona | undefined;
@@ -34,6 +38,7 @@ export default function ListaJuntas({ juntas, personas, yo, admin, onResponder, 
   onResponder: (junta: Junta, respuesta: Respuesta) => Promise<unknown>;
   onEditar: (junta: Junta) => void;
   onCancelar: (junta: Junta) => Promise<unknown>;
+  onQuitarRespuesta: (junta: Junta, persona: Persona) => Promise<unknown>;
 }) {
   const [ocupada, setOcupada] = useState<string | null>(null);
 
@@ -75,14 +80,27 @@ export default function ListaJuntas({ juntas, personas, yo, admin, onResponder, 
 
             <dl className="text-sm space-y-1">
               {RESPUESTAS.map((respuesta) => {
-                const nombres = nombresCon(junta, personas, respuesta);
-                if (nombres.length === 0 && respuesta !== 'voy') return null;
+                const quienes = personasCon(junta, personas, respuesta);
+                if (quienes.length === 0 && respuesta !== 'voy') return null;
                 return (
                   <div key={respuesta} className="flex gap-2">
                     <dt className="shrink-0 text-gray-500">
-                      {respuesta === 'voy' ? 'Van' : respuesta === 'no' ? 'No pueden' : 'Tal vez'} ({nombres.length})
+                      {respuesta === 'voy' ? 'Van' : respuesta === 'no' ? 'No pueden' : 'Tal vez'} ({quienes.length})
                     </dt>
-                    <dd className="text-gray-300 break-words min-w-0">{nombres.join(', ') || 'Nadie todavía'}</dd>
+                    <dd className="text-gray-300 break-words min-w-0">
+                      {admin && quienes.length > 0 ? (
+                        <span className="flex flex-wrap gap-2">
+                          {quienes.map((persona) => (
+                            <NombreQuitable
+                              key={persona.id}
+                              nombre={persona.nombre}
+                              etiqueta={`Quitar la respuesta de ${persona.nombre}`}
+                              onQuitar={() => onQuitarRespuesta(junta, persona)}
+                            />
+                          ))}
+                        </span>
+                      ) : quienes.map((p) => p.nombre).join(', ') || 'Nadie todavía'}
+                    </dd>
                   </div>
                 );
               })}
