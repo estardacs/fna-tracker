@@ -1,8 +1,8 @@
 /**
  * Cliente Supabase con service_role. SOLO SERVIDOR.
  *
- * ⚠️ Es el único cliente del proyecto que puede leer las tablas bancarias, y existe porque
- * `bank_*` es la única familia de tablas acá SIN política `anon_all`: sus GRANTs están
+ * ⚠️ Es el único cliente del proyecto que puede leer las tablas bancarias y las de juntas, y
+ * existe porque `bank_*` y `juntas_*` son las únicas SIN política `anon_all`: sus GRANTs están
  * revocados para `anon` y `authenticated`, y la RLS está activa sin políticas. Ver el
  * encabezado de supabase/migrations/20260926120000_bank_tables.sql.
  *
@@ -10,7 +10,7 @@
  * componente cliente, el build falla. Sin eso, la llave service_role terminaría dentro del
  * bundle del navegador, que es exactamente el desastre que este diseño evita.
  *
- * Solo src/lib/bank-service.ts debería importar esto. Nada más.
+ * Solo src/lib/bank-service.ts y src/lib/juntas-service.ts deberían importar esto. Nada más.
  *
  * La trampa que va a morder a alguien: si copias el patrón de /api/diet/* e importas
  * `@/lib/supabase` (la anon key) para consultar una tabla bancaria, no obtienes un error sino

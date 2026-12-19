@@ -83,15 +83,17 @@ Devices
 | `/history` | `src/app/history/page.tsx` | Server | History view. Accepts `?period=weekly\|monthly\|yearly&date=yyyy-MM-dd` |
 | `/test-db` | `src/app/test-db/page.tsx` | Server | Debug page: shows env var status + last 5 raw metrics records |
 | `/admin` | `src/app/admin/page.tsx` | Server | Assign networks to locations. Password-gated (`ADMIN_SECRET`, same as `/diet`) — the whole page, not just editing. Not linked from anywhere; reached by URL |
-| `/login` | `src/app/login/page.tsx` | Server | Password form. The only page reachable without a session; honours `?next=` (internal paths only) |
+| `/juntas` | `src/app/juntas/page.tsx` | Server | **Public.** Friends mark when they are free and organise board game / pool meetups. See "Juntas" below |
+| `/api/juntas/*` | `src/app/api/juntas/` | API | **Public.** Reads are open; each write checks the person's `x-juntas-token` (or the admin cookie for deletes) |
+| `/login` | `src/app/login/page.tsx` | Server | Password form. Reachable without a session; honours `?next=` (internal paths only) |
 | `/api/track/wearable` | `src/app/api/track/wearable/route.ts` | API | POST endpoint for Xiaomi Band data ingestion |
 | `/api/summarize` | `src/app/api/summarize/route.ts` | API | POST endpoint that triggers the `summarize-daily` Edge Function. Called internally by the history page. |
 
 All pages use `export const dynamic = 'force-dynamic'`.
 
-**Everything is private.** `src/middleware.ts` requires the `admin_token` cookie
+**Everything is private except `/juntas`.** `src/middleware.ts` requires the `admin_token` cookie
 (`ADMIN_SECRET`) on every page and every API route, GET included: pages redirect to
-`/login`, APIs answer 401. The only exemptions are `/login`, `/api/auth/*`, static assets,
+`/login`, APIs answer 401. The only exemptions are `/juntas`, `/api/juntas/*`, `/login`, `/api/auth/*`, static assets,
 and the machine routes (`/api/track/*`, `/api/summarize`, `/api/mcp`), which authenticate
 themselves with their own secret or bearer token. The per-page `isOwner` checks in `/admin`,
 `/gastos` and `/diet` predate this and are now defence in depth.
@@ -446,8 +448,8 @@ Tablas: `bank_accounts`, `bank_transactions`, `bank_balance_snapshots`, `bank_sy
 `ADMIN_SECRET` igual que `/admin`.
 
 > **Estas cuatro tablas NO tienen politica `anon_all`, y es a proposito.** Sus GRANTs estan
-> revocados para `anon` y `authenticated`, y la RLS esta activa **sin politicas**. Es la unica
-> excepcion a la convencion del resto del proyecto, porque la anon key viaja dentro del bundle
+> revocados para `anon` y `authenticated`, y la RLS esta activa **sin politicas**. Junto con
+> `juntas_*` es la unica excepcion a la convencion del resto del proyecto, porque la anon key viaja dentro del bundle
 > del navegador y con `anon_all` cualquiera que abra devtools leeria cada transaccion.
 >
 > El candado primario es el `REVOKE`, no la RLS. Con RLS sola, PostgREST devolveria `200 []`
@@ -456,8 +458,8 @@ Tablas: `bank_accounts`, `bank_transactions`, `bank_balance_snapshots`, `bank_sy
 >
 > **La trampa:** si copias el patron de `/api/diet/*` e importas `@/lib/supabase` (la anon
 > key) para consultar una tabla bancaria, no obtienes un error sino `[]` --- datos vacios en
-> silencio. Todo acceso pasa por `src/lib/bank-service.ts`, que es el unico modulo que importa
-> `src/lib/supabase-admin.ts` (service_role, con `import 'server-only'` para que un componente
+> silencio. Todo acceso pasa por `src/lib/bank-service.ts`. Solo ese modulo y
+> `src/lib/juntas-service.ts` importan `src/lib/supabase-admin.ts` (service_role, con `import 'server-only'` para que un componente
 > cliente que lo importe rompa el build en vez de filtrar la llave).
 
 ### El colector corre local, nunca en la nube
@@ -834,6 +836,21 @@ banco** --- sin transferencias, sin pagos, solo lectura.
 
 ---
 
+## Juntas: la unica pagina publica
+
+Tablas `juntas_personas`, `juntas_disponibilidad`, `juntas_eventos`, `juntas_asistencia`
+(migracion `20261219000000`), con el mismo candado que `bank_*`: solo `src/lib/juntas-service.ts`.
+
+- **Identidad sin login:** crear un nombre devuelve un token una sola vez. Vive en el
+  `localStorage` de la persona y en la base solo queda su sha256.
+- **No uses `RealtimeRefresher` ni `@/lib/supabase` aca.** Meterian la anon key en el bundle de
+  una pagina publica, y con `anon_all` esa llave lee `metrics` y `diet_*`. El refresco es un
+  `GET /api/juntas` cada 30 segundos (`useJuntas.ts`).
+- El calendario (`RANGO`) y los helpers de fecha viven en `src/lib/juntas-types.ts`.
+- `npm run test-juntas` recorre la API contra `npm run dev` y borra lo que crea.
+
+---
+
 ## Environment Variables
 
 ```
@@ -844,7 +861,7 @@ SUMMARIZER_SECRET              # Secret for authenticating calls to summarize-da
                                # Used by: /history page, /api/summarize route, and the Edge Function itself
 BANK_INGEST_TOKEN              # Bearer token del colector bancario (/api/track/bank). Distinto de
                                # MCP_TOKEN y ADMIN_SECRET a proposito.
-SUPABASE_SERVICE_ROLE_KEY      # Requerida por /gastos: las tablas bank_* solo son legibles con
+SUPABASE_SERVICE_ROLE_KEY      # Requerida por /gastos y /juntas: bank_* y juntas_* solo son legibles con
                                # service_role. Server-only, nunca NEXT_PUBLIC. Debe estar en Vercel.
 ```
 

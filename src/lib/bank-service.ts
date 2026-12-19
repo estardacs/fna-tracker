@@ -1,6 +1,6 @@
 /**
- * Toda la lógica de datos bancarios. Es el único módulo de src/ que importa
- * supabase-admin, y por lo tanto el único que puede leer o escribir las tablas bank_*.
+ * Toda la lógica de datos bancarios. Es el único módulo de src/ que lee o escribe las tablas
+ * bank_*. El otro que importa supabase-admin es juntas-service.ts, solo para juntas_*.
  *
  * Acá vive lo que ningún colector decide: identidad de cuenta, parseo de fechas,
  * deduplicación y reconciliación. Un colector es un tubo que adapta su fuente al payload de
