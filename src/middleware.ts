@@ -11,20 +11,24 @@ const MACHINE_PATHS = [
   '/api/mcp',
 ];
 
-// Lo único que se ve sin sesión: el formulario de login y el endpoint que lo recibe.
+// Lo que se ve sin sesión para poder iniciarla: el formulario de login y el endpoint que lo recibe.
 const AUTH_PATHS = ['/login', '/api/auth/login', '/api/auth/logout'];
+
+// Páginas abiertas a cualquiera. /api/juntas valida en cada escritura el token de la persona.
+const PUBLIC_PATHS = ['/juntas', '/api/juntas'];
 
 const matches = (pathname: string, paths: string[]) =>
   paths.some((p) => pathname === p || pathname.startsWith(p + '/'));
 
 /**
- * Todo es privado por defecto: sin la cookie de ADMIN_SECRET no se renderiza ninguna página
- * ni responde ninguna API, GET incluido. Antes el candado cubría solo las escrituras y cada
- * página decidía si mostrarse, así que el dashboard y /history quedaban públicos.
+ * Todo es privado por defecto: salvo las listas de arriba, sin la cookie de ADMIN_SECRET no se
+ * renderiza ninguna página ni responde ninguna API, GET incluido. Antes el candado cubría solo
+ * las escrituras y cada página decidía si mostrarse, así que el dashboard y /history quedaban
+ * públicos.
  */
 export function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
-  if (matches(pathname, MACHINE_PATHS) || matches(pathname, AUTH_PATHS)) {
+  if ([MACHINE_PATHS, AUTH_PATHS, PUBLIC_PATHS].some((paths) => matches(pathname, paths))) {
     return NextResponse.next();
   }
 

@@ -12,7 +12,8 @@
     "sync-banks": "tsx collector/sync-banks.ts",
     "probe-mp": "tsx collector/probe-mercadopago.ts",
     "sync-mp": "tsx collector/sync-mercadopago.ts",
-    "discover-mp": "tsx collector/discover-mercadopago.ts"
+    "discover-mp": "tsx collector/discover-mercadopago.ts",
+    "test-juntas": "tsx scripts/test-juntas.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.78.0",
